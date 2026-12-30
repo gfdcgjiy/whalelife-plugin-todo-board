@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>待办板</title>
+    <link rel="stylesheet" href="/ui/plugin-base.css" />
+    <link rel="stylesheet" href="/plugins/todo-board/app.css" />
+    <script src="/ui/plugin-theme.js"></script>
+  </head>
+  <body>
+    <main class="wl-page wl-page-wide todo-app">
+      <header class="wl-header">
+        <div>
+          <h1 class="wl-title">待办板</h1>
+          <p class="wl-desc">把要做的事、项目和截止日期放在这里。聊天里也能记待办、改期和完成；数据只保存在本机。</p>
+        </div>
+        <div class="wl-row">
+          <span class="wl-badge" id="countBadge">0 条待办</span>
+        </div>
+      </header>
+
+      <section class="wl-grid todo-stats" aria-label="待办概览">
+        <div class="wl-card wl-stat"><span class="wl-stat-label">未完成</span><span class="wl-stat-value" id="statOpen">0</span></div>
+        <div class="wl-card wl-stat"><span class="wl-stat-label">进行中</span><span class="wl-stat-value" id="statDoing">0</span></div>
+        <div class="wl-card wl-stat"><span class="wl-stat-label">今天到期</span><span class="wl-stat-value" id="statToday">0</span></div>
+        <div class="wl-card wl-stat"><span class="wl-stat-label">已逾期</span><span class="wl-stat-value todo-danger" id="statOverdue">0</span></div>
+        <div class="wl-card wl-stat"><span class="wl-stat-label">已完成</span><span class="wl-stat-value" id="statDone">0</span></div>
+      </section>
+
+      <section class="wl-card wl-stack" aria-label="新建或编辑待办">
+        <div class="wl-row-between">
+          <h2 class="wl-card-title" id="formTitle">记一条待办</h2>
+          <button class="wl-btn wl-btn-ghost" id="cancelEditBtn" type="button" hidden>取消编辑</button>
+        </div>
+        <input id="taskId" type="hidden" />
+        <div class="wl-field">
+          <label class="wl-label" for="titleInput">要做什么</label>
+          <input class="wl-input" id="titleInput" type="text" maxlength="200" placeholder="例如：整理数学错题、给短片加字幕" autocomplete="off" />
+        </div>
+        <div class="todo-form-grid">
+          <div class="wl-field">
+            <label class="wl-label" for="projectInput">项目 / 分类（可选）</label>
+            <input class="wl-input" id="projectInput" type="text" maxlength="40" placeholder="学习、短片、生活…" autocomplete="off" />
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="assigneeInput">负责人（可选）</label>
+            <input class="wl-input" id="assigneeInput" type="text" maxlength="40" placeholder="我自己、同学名字…" autocomplete="off" />
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="dueDateInput">截止日期（可选）</label>
+            <input class="wl-input" id="dueDateInput" type="date" />
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="dueTimeInput">截止时间（可选）</label>
+            <input class="wl-input" id="dueTimeInput" type="time" />
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="priorityInput">优先级</label>
+            <select class="wl-input" id="priorityInput">
+              <option value="normal">普通</option>
+              <option value="high">高</option>
+              <option value="low">低</option>
+            </select>
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="repeatInput">重复</label>
+            <select class="wl-input" id="repeatInput">
+              <option value="none">不重复</option>
+              <option value="daily">每天</option>
+              <option value="weekly">每周</option>
+              <option value="monthly">每月</option>
+            </select>
+          </div>
+        </div>
+        <div class="wl-field">
+          <label class="wl-label" for="tagsInput">标签（可选）</label>
+          <input class="wl-input" id="tagsInput" type="text" maxlength="200" placeholder="用逗号分隔，如：作业, 紧急" autocomplete="off" />
+        </div>
+        <div class="wl-field">
+          <label class="wl-label" for="notesInput">备注（可选）</label>
+          <textarea class="wl-textarea" id="notesInput" rows="3" maxlength="2000" placeholder="补充说明、验收标准或相关链接…"></textarea>
+        </div>
+        <p class="wl-hint">重复任务需要填截止日期；完成一次后会按原截止日期顺延，自动生成下一次待办，不会跳过今天之前的周期。</p>
+        <p class="wl-alert wl-alert-success" id="notice" role="status" hidden></p>
+        <p class="wl-alert wl-alert-error" id="error" role="alert" hidden></p>
+        <div class="wl-actions">
+          <button class="wl-btn wl-btn-primary" id="saveBtn" type="button">加入待办板</button>
+        </div>
+      </section>
+
+      <section class="wl-card wl-stack" aria-label="筛选与列表">
+        <div class="wl-row-between todo-list-head">
+          <h2 class="wl-card-title">我的待办</h2>
+          <div class="wl-row todo-io">
+            <button class="wl-btn wl-btn-ghost" id="exportBtn" type="button">导出 JSON</button>
+            <label class="wl-btn wl-btn-ghost todo-file-btn" for="importFile">导入 JSON</label>
+            <input id="importFile" type="file" accept="application/json,.json" hidden />
+          </div>
+        </div>
+        <div class="todo-filter-grid">
+          <div class="wl-field">
+            <label class="wl-label" for="searchInput">搜索</label>
+            <input class="wl-input" id="searchInput" type="search" maxlength="120" placeholder="标题、备注、项目、负责人或标签…" autocomplete="off" />
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="statusFilter">状态</label>
+            <select class="wl-input" id="statusFilter">
+              <option value="open">未完成</option>
+              <option value="all">全部</option>
+              <option value="todo">待办</option>
+              <option value="doing">进行中</option>
+              <option value="done">已完成</option>
+            </select>
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="dueFilter">截止</label>
+            <select class="wl-input" id="dueFilter">
+              <option value="all">不限</option>
+              <option value="overdue">已逾期</option>
+              <option value="today">今天到期</option>
+              <option value="next7">未来 7 天</option>
+              <option value="no_date">没有日期</option>
+            </select>
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="projectFilter">项目</label>
+            <select class="wl-input" id="projectFilter"><option value="">全部项目</option></select>
+          </div>
+          <div class="wl-field">
+            <label class="wl-label" for="assigneeFilter">负责人</label>
+            <select class="wl-input" id="assigneeFilter"><option value="">全部负责人</option></select>
+          </div>
+        </div>
+        <div class="todo-tabs" id="quickTabs" role="tablist" aria-label="快捷筛选">
+          <button class="todo-chip" data-quick="open" type="button">全部未完成</button>
+          <button class="todo-chip" data-quick="today" type="button">今天</button>
+          <button class="todo-chip" data-quick="next7" type="button">未来 7 天</button>
+          <button class="todo-chip" data-quick="overdue" type="button">已逾期</button>
+          <button class="todo-chip" data-quick="done" type="button">已完成</button>
+        </div>
+        <p class="wl-hint" id="listHint"></p>
+        <div class="todo-list" id="taskList"></div>
+        <div class="wl-actions todo-pager" id="pager" hidden>
+          <button class="wl-btn wl-btn-ghost" id="prevBtn" type="button">上一页</button>
+          <span class="wl-hint" id="pageInfo"></span>
+          <button class="wl-btn wl-btn-ghost" id="nextBtn" type="button">下一页</button>
+        </div>
+      </section>
+    </main>
+    <script src="/plugins/todo-board/app.js"></script>
+  </body>
+</html>

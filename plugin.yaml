@@ -1,0 +1,7 @@
+id: todo-board
+name: 待办板
+version: 0.1.0
+description: 聊天记待办、项目、负责人、截止与重复任务，支持看板筛选、完成、复盘与 JSON 导入导出，数据只保存在本机。
+apiVersion: "1.0.0"
+depends: [tools, web]
+repository: https://github.com/gfdcgjiy/whalelife-plugin-todo-board
